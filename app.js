@@ -2,6 +2,8 @@ const express = require('express');
 const multer = require('multer');
 const { google } = require('googleapis');
 const path = require('path');
+const { GoogleGenAI } = require('@google/genai');
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const app = express();
 const upload = multer();
@@ -215,7 +217,30 @@ app.post("/get-user", async (req, res) => {
         res.status(500).send("❌ Server error");
     }
 });
+// ================= KANIKA BENGALI AI CHAT =================
+app.post('/api/chat', async (req, res) => {
+    const message = (req.body?.message || '').trim();
 
+    if (!message) {
+        return res.status(400).json({ reply: 'দয়া করে কিছু বলুন।' });
+    }
+
+    try {
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: message,
+            config: {
+                systemInstruction:
+                    'তুমি কণিকা মেডিক্যাল সেন্টারের একজন বিনয়ী বাংলা AI সহকারী। সংক্ষিপ্ত ও সহজ বাংলায় (১-২ বাক্যে) উত্তর দাও, যাতে ভয়েসে শুনতে ভালো লাগে। প্রেসক্রিপশন ছাড়া কড়া ওষুধের পরামর্শ দেবে না; প্রয়োজনে প্রেসক্রিপশন আপলোড করতে বলবে।'
+            }
+        });
+
+        res.json({ reply: response.text });
+    } catch (err) {
+        console.error('AI Chat Error:', err);
+        res.status(500).json({ reply: 'দুঃখিত, এই মুহূর্তে উত্তর দিতে পারছি না।' });
+    }
+});
 
 // ============= START SERVER =============
 app.listen(port, () => {
