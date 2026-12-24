@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@google/genai": "^1.0.0",
     "body-parser": "^2.2.0",
     "express": "^5.1.0",
     "googleapis": "^148.0.0",
