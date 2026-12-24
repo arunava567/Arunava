@@ -5,6 +5,55 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KANIKA MEDICAL & HEALTHCARE</title>
   <link rel="stylesheet" href="/css/Data.css">
+  <style>
+    .ai-widget {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      text-align: center;
+      font-family: sans-serif;
+    }
+    .ai-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #0d9488;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin: 0 auto 8px;
+      cursor: pointer;
+      border: 3px solid #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s, background 0.2s;
+    }
+    .ai-avatar.listening {
+      background: #e11d48;
+      animation: aiPulse 1s infinite;
+    }
+    .ai-avatar.speaking {
+      background: #2563eb;
+      animation: aiPulse 0.8s infinite;
+    }
+    @keyframes aiPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    #ai-status {
+      background: #ffffff;
+      color: #111827;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      max-width: 230px;
+      word-wrap: break-word;
+    }
+  </style>
 </head>
 <body>
 
@@ -49,6 +98,72 @@
       </div>
     </div>
   </div>
+
+  <!-- Kanika Bengali Voice AI Assistant -->
+  <div class="ai-widget">
+    <div id="aiBtn" class="ai-avatar" title="কথা বলতে ক্লিক করুন">🧑‍⚕️</div>
+    <div id="ai-status">কণিকা AI-এর সাথে কথা বলতে ক্লিক করুন</div>
+  </div>
+
+  <script>
+    const aiBtn = document.getElementById('aiBtn');
+    const statusEl = document.getElementById('ai-status');
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      statusEl.innerText = 'আপনার ব্রাউজারে ভয়েস সাপোর্ট নেই (Chrome ব্যবহার করুন)';
+    } else {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'bn-IN';
+      recognition.interimResults = false;
+
+      aiBtn.addEventListener('click', () => {
+        window.speechSynthesis.cancel();
+        recognition.start();
+        aiBtn.className = 'ai-avatar listening';
+        statusEl.innerText = 'শুনছি... বাংলায় বলুন';
+      });
+
+      recognition.onresult = async (event) => {
+        const userText = event.results[0][0].transcript;
+        statusEl.innerText = `আপনি: "${userText}"`;
+        aiBtn.className = 'ai-avatar';
+
+        try {
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: userText })
+          });
+          const data = await res.json();
+          speakBengali(data.reply || 'দুঃখিত, উত্তর পাওয়া যায়নি।');
+        } catch (err) {
+          statusEl.innerText = 'সার্ভারের সাথে সংযোগ হচ্ছে না।';
+        }
+      };
+
+      recognition.onerror = () => {
+        aiBtn.className = 'ai-avatar';
+        statusEl.innerText = 'শুনতে পাইনি, আবার চেষ্টা করুন';
+      };
+    }
+
+    function speakBengali(text) {
+      statusEl.innerText = text;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'bn-IN';
+      utterance.rate = 0.95;
+
+      utterance.onstart = () => {
+        aiBtn.className = 'ai-avatar speaking';
+      };
+      utterance.onend = () => {
+        aiBtn.className = 'ai-avatar';
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+  </script>
 
 </body>
 </html>
